@@ -1,9 +1,14 @@
 import {playerCrop,uncropPoint} from './player-selection.js';
 import {PoseEngineError} from './pose-engine.js';
 import {seekFrame} from './pose.js';
-import {workoutMeasurement} from './workout.js';
+import {exercises,workoutMeasurement} from './workout.js';
 
 export const WORKOUT_VIDEO_SECONDS=90;
+
+export function workoutVideoStart(duration,playhead,fromPlayhead) {
+  if(!fromPlayhead||duration<=WORKOUT_VIDEO_SECONDS)return 0;
+  return Math.max(0,Math.min(playhead,duration-3));
+}
 
 async function inferWorkout(detector,canvas) {
   let landmarks=[],worldLandmarks=[];
@@ -70,8 +75,8 @@ export async function readWorkoutFrame(detector,input,source,width,height,time,{
     people:landmarks.length,aspect:width/height};
 }
 
-export async function scanWorkoutVideo(video,read,{start,end,signal,onFrame,seek=seekFrame}) {
-  const frames=[],step=1/6;
+export async function scanWorkoutVideo(video,read,{start,end,signal,onFrame,seek=seekFrame,frames=[]}) {
+  const step=1/6;
   const stop=Math.min(end,video.duration-.001,start+WORKOUT_VIDEO_SECONDS);
   if(stop<start)throw new Error('Move the video playhead before the end of the clip.');
   const total=Math.floor((stop-start)/step+.0001)+1;
@@ -110,6 +115,13 @@ export function photoWorkoutReview(frame,mode) {
     cue='Your knees are substantially bent in this photo. If this is a hip hinge, compare with a frame where your hips travel back with less knee bend.';
   if(mode==='running'&&measurement.lean>=28)
     cue='Your trunk is tilted in this view. Use a video at a steady pace to check whether the tilt persists.';
+  if(!cue&&(mode==='squat'||mode==='lunge'))cue=measurement.metric>=exercises[mode].high?
+    'The measured leg is nearly straight here. To review the bend, use a photo at your lowest position.' :
+    'The measured leg is bent here. Compare the same position across reps from a fixed side view.';
+  if(!cue&&(mode==='plank'||mode==='pushup')&&measurement.bodyLine!==null)
+    cue=`The shoulder–hip–ankle angle is ${measurement.bodyLine}° in this frame. Compare it at the beginning and end of the movement.`;
+  if(!cue&&mode==='hinge')cue='This frame shows your hip position. Use a side-view clip to compare the hip and knee bend through the movement.';
+  if(!cue&&mode==='running')cue='This frame shows your trunk position. Use a side-view clip to check it across several strides.';
   return {measurement,cue};
 }
 

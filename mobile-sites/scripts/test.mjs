@@ -1,4 +1,4 @@
-import {photoWorkoutReview,readWorkoutFrame,scanWorkoutVideo,workoutCueMoments,workoutFrameAt} from '../web/workout-media.js';
+import {photoWorkoutReview,readWorkoutFrame,scanWorkoutVideo,workoutCueMoments,workoutFrameAt,workoutVideoStart} from '../web/workout-media.js';
 import {WorkoutCoach,workoutMeasurement,workoutSummaryGuide} from '../web/workout.js';
 import {openWorkoutCamera} from '../web/workout-ui.js';
 import {bodyMeasurementReview,measuredEntry,relativeFatMass} from '../web/body-measurements.js';
@@ -46,6 +46,12 @@ const photoReview=photoWorkoutReview({points:workoutPose('bent'),aspect:1},'plan
 assert.match(photoReview.cue,/hips sit away/);
 assert.ok(photoReview.measurement.bodyLine<152);
 assert.equal(photoWorkoutReview({points:null,aspect:1},'squat'),null);
+assert.match(photoWorkoutReview({points:workoutPose('top'),aspect:1},'squat').cue,/nearly straight/);
+assert.match(photoWorkoutReview({points:workoutPose('low'),aspect:1},'squat').cue,/leg is bent/);
+assert.equal(workoutVideoStart(12,11.9,true),0);
+assert.equal(workoutVideoStart(130,60,false),0);
+assert.equal(workoutVideoStart(130,60,true),60);
+assert.equal(workoutVideoStart(130,129.9,true),127);
 const cameraCanvas={width:0,height:0,getContext:()=>({drawImage(){}})};
 const detectedPose=workoutPose('plank'), detectedDepth=workoutPose('plank');
 const detectorWithWorld={read(_surface,handle){handle({landmarks:[detectedPose],worldLandmarks:[detectedDepth]});}};
@@ -73,10 +79,12 @@ assert.deepEqual(workoutCueMoments([
   {time:1,cue:'Slow down'},{time:1.25,cue:'Slow down'},{time:2.5,cue:'Slow down'},
 ]),[{time:1,end:1.25,cue:'Slow down'},{time:2.5,end:2.5,cue:'Slow down'}]);
 const cancelledScan=new AbortController();
+const reviewedBeforeCancel=[];
 await assert.rejects(scanWorkoutVideo({duration:3},async time=>({time}),{
   start:0,end:3,signal:cancelledScan.signal,seek:async()=>{},
-  onFrame:()=>cancelledScan.abort(),
+  frames:reviewedBeforeCancel,onFrame:()=>cancelledScan.abort(),
 }),{name:'AbortError'});
+assert.deepEqual(reviewedBeforeCancel,[{time:0}]);
 let cropReads=0;
 const cropPose=await readWorkoutFrame({read(_surface,handle){
   handle(++cropReads===1?{landmarks:[]}:{landmarks:[detectedPose],worldLandmarks:[detectedDepth]});

@@ -2,7 +2,7 @@ import {exercises,workoutPractice,workoutSummaryGuide,WorkoutCoach} from './work
 import {modelWithin,withPoseFallback} from './pose-engine.js';
 import {render3d,skeleton} from './pose.js';
 import {changedScene,sceneSample} from './scene.js';
-import {photoWorkoutReview,readWorkoutFrame,scanWorkoutVideo,WORKOUT_VIDEO_SECONDS,workoutCueMoments,workoutFrameAt} from './workout-media.js';
+import {photoWorkoutReview,readWorkoutFrame,scanWorkoutVideo,WORKOUT_VIDEO_SECONDS,workoutCueMoments,workoutFrameAt,workoutVideoStart} from './workout-media.js';
 import {BODY_MEASUREMENTS_KEY,bodyMeasurementReview,measuredEntry,relativeFatMass} from './body-measurements.js';
 
 const $=id=>document.getElementById(id);
@@ -23,6 +23,7 @@ export async function openWorkoutCamera(media,signal) {
 export function setupWorkout({blocked,onChange}) {
   const video=$('workoutVideo'),photo=$('workoutPhoto'),canvas=$('workoutOutline'),mode=$('workoutExercise');
   const start=$('startWorkout'),stop=$('stopWorkout'),analyze=$('analyzeWorkoutMedia');
+  const fromPlayhead=$('workoutFromPlayhead');
   const screen=$('workoutScreen'),rotation=$('workoutRotation'),modelCanvas=$('workoutModel');
   let job=null,stream=null,coach=null,pendingSpeech=false;
   let kind=null,mediaUrl=null,ready=false,frames=[],preview=null,cameraLost=false;
@@ -55,6 +56,8 @@ export function setupWorkout({blocked,onChange}) {
     analyze.hidden=kind!=='video'&&kind!=='photo';
     analyze.disabled=locked||!ready;
     analyze.textContent=kind==='photo'?'Analyze photo':'Analyze video';
+    $('workoutFromPlayheadOption').hidden=kind!=='video'||!ready||video.duration<=WORKOUT_VIDEO_SECONDS;
+    fromPlayhead.disabled=locked;
     mode.disabled=!!job;
     video.controls=kind==='video'&&!job;
     $('workoutSource').textContent=kind==='camera'?'Live camera':kind==='video'?'Workout video':kind==='photo'?'Workout photo':'No media selected';
@@ -127,7 +130,8 @@ export function setupWorkout({blocked,onChange}) {
       if(ready)positionScreen(video.videoWidth,video.videoHeight);
     }
     if(ready)show('workoutStatus',kind==='photo'?'Photo opened. Choose the exercise, then tap Analyze photo.':
-      'Video opened. Choose the exercise, then tap Analyze video. Review starts at the playhead.');
+      video.duration<=WORKOUT_VIDEO_SECONDS?'Video opened. Analyze video reviews the whole clip.':
+        'Video opened. Analysis covers up to 90 seconds. For a later section, move the playhead and check Start at the video playhead.');
     refresh();
   }
   function choose() {
@@ -160,6 +164,7 @@ export function setupWorkout({blocked,onChange}) {
     kind=null;ready=false;
     clearMedia();clearResult();
     kind=type;
+    fromPlayhead.checked=false;
     $('workoutStage').hidden=false;
     screen.hidden=false;
     photo.hidden=type!=='photo';
@@ -175,7 +180,12 @@ export function setupWorkout({blocked,onChange}) {
   video.addEventListener('loadedmetadata',()=>{if(kind==='video')showReady();});
   photo.onload=()=>{if(kind==='photo')showReady();};
   video.addEventListener('error',()=>{
-    if(kind==='video'&&mediaUrl){ready=false;clearResult();show('workoutStatus','Could not read this video. Try an H.264 MP4.');refresh();}
+    if(kind!=='video'||!mediaUrl)return;
+    ready=false;
+    if(!job) {
+      show('workoutStatus','Could not read this video. Try an H.264 MP4.');
+      refresh();
+    }
   });
   photo.onerror=()=>{
     if(kind==='photo'&&mediaUrl){ready=false;clearResult();show('workoutStatus','Could not read this photo. Try JPEG, PNG, or WebP.');refresh();}
@@ -193,17 +203,18 @@ export function setupWorkout({blocked,onChange}) {
   video.addEventListener('timeupdate',replay);
   video.addEventListener('seeked',replay);
 
-  function renderSummary() {
+  function renderSummary(partial=false) {
     const summary=coach.summary();
     $('workoutSummary').hidden=false;
-    show('workoutResultTitle',kind==='video'?'Video review':'Workout review');
+    show('workoutResultTitle',kind==='video'?(partial?'Partial video review':'Video review'):'Workout review');
     const work=coach.mode==='plank'?`${summary.hold} s of aligned hold`:
       Object.hasOwn(exercises[coach.mode],'low')?`${summary.reps} estimated reps`:exercises[coach.mode].title;
     const range=summary.bottomRange;
-    const partial=summary.shortReps?` ${summary.shortReps} shorter-range rep${summary.shortReps===1?'':'s'} included.`:'';
+    const shortReps=summary.shortReps?` ${summary.shortReps} shorter-range rep${summary.shortReps===1?'':'s'} included.`:'';
     const noCycle=coach.good&&!summary.reps&&Object.hasOwn(exercises[coach.mode],'low')?
       ' A rep needs a visible starting position, bend, and return.': '';
-    show('workoutReview',`${work} · ${summary.coverage}% of sampled frames had a usable pose.`+partial+noCycle+
+    const rangeLabel=kind==='video'?` · ${frames[0].time.toFixed(1)}–${frames.at(-1).time.toFixed(1)} s`:'';
+    show('workoutReview',`${work}${rangeLabel} · ${summary.coverage}% of sampled frames had a usable pose.`+shortReps+noCycle+
       (range?` ${metricName(coach.mode)} at the bottom of counted reps: ${range[0]}–${range[1]}° in this view.`:''));
     const rows=$('workoutFindings');
     rows.replaceChildren();
@@ -212,7 +223,7 @@ export function setupWorkout({blocked,onChange}) {
       item.textContent=`${note.cue} (${note.count} detection${note.count===1?'':'s'})`;
       rows.append(item);
     }
-    if(!summary.notes.length&&summary.coverage>=60) {
+    if(!summary.notes.length&&summary.coverage>=60&&(!Object.hasOwn(exercises[coach.mode],'low')||summary.reps)) {
       const item=document.createElement('li');
       item.textContent='No consistent correction was flagged in the samples reviewed.';
       rows.append(item);
@@ -230,7 +241,7 @@ export function setupWorkout({blocked,onChange}) {
       item.append(jump,' ',moment.cue);
       reviewList.append(item);
     }
-    if(coach.good) {
+    if(coach.good&&!partial) {
       const exercise=exercises[coach.mode].title;
       const detail=exercise===work?exercise:`${exercise} · ${work}`;
       history=[{text:`${new Date().toLocaleString()} · ${detail} · ${summary.coverage}% pose coverage`},...history].slice(0,20);
@@ -332,12 +343,18 @@ export function setupWorkout({blocked,onChange}) {
     zoom.width=zoom.height=352;
     scene.width=16;scene.height=9;
     const sceneContext=scene.getContext('2d',{willReadFrequently:true});
-    const from=kind==='video'?Math.min(video.currentTime,Math.max(0,video.duration-.125)):0;
+    const from=kind==='video'?workoutVideoStart(video.duration,video.currentTime,fromPlayhead.checked):0;
     const progress=$('workoutProgress');
+    progress.value=0;
     show('workoutStatus','Loading the pose model…');
     try {
       if(kind==='video') {
-        if(video.readyState<2)await modelWithin(video.play(),signal,5000);
+        if(video.readyState<2) {
+          await modelWithin(video.play(),signal,5000).catch(error=>{
+            signal.throwIfAborted();
+            throw new Error('The video did not start. Play it once, then pause and tap Analyze video again.',{cause:error});
+          });
+        }
         video.pause();
       }
       await withPoseFallback(async detector=>{
@@ -363,10 +380,11 @@ export function setupWorkout({blocked,onChange}) {
           return;
         }
         coach=new WorkoutCoach(mode.value);
+        frames=[];
         progress.hidden=false;
         progress.value=0;
         let previousScene,previous;
-        frames=await scanWorkoutVideo(video,async time=>{
+        await scanWorkoutVideo(video,async time=>{
           const sample=await readWorkoutFrame(detector,input,video,video.videoWidth,video.videoHeight,time,{zoom,previous,detail:true,wide:Math.round((time-from)*6)%12===0});
           if(sample.points)previous=sample.points;
           const current=sceneSample(input,sceneContext);
@@ -374,7 +392,7 @@ export function setupWorkout({blocked,onChange}) {
           previousScene=current;
           return sample;
         },{
-          start:from,end:video.duration,signal,onFrame:(sample,value)=>{
+          start:from,end:video.duration,signal,frames,onFrame:(sample,value)=>{
             if(sample.cut)coach.gap();
             const state=coach.read(sample.points,sample.aspect,sample.time);
             if(state){sample.metric=state.value.metric;sample.cue=state.cue;}
@@ -387,14 +405,17 @@ export function setupWorkout({blocked,onChange}) {
         show('workoutStatus',coach.good?
           `Analyzed ${from.toFixed(1)}–${frames.at(-1).time.toFixed(1)} s. Play or scrub to review.`:
           'No usable pose for this exercise. Try a clearer view with one person.');
-        if(video.duration>from+WORKOUT_VIDEO_SECONDS)
-          show('workoutCue','To review the next passage, move the playhead and analyze again.');
-        video.currentTime=from;
       },{signal,compatible:true,onRetry:retry});
     } catch(error) {
-      if(kind==='video'){video.pause();video.currentTime=from;}
-      show('workoutStatus',signal.aborted?'Analysis cancelled.':'Could not finish analysis. '+error.message);
+      if(kind==='video')video.pause();
+      const issue=signal.aborted?'Analysis stopped.':'Could not finish analysis. '+error.message;
+      if(kind==='video'&&frames.length)renderSummary(true);
+      show('workoutStatus',issue+(kind==='video'&&frames.length?' See the frames processed below.':''));
     } finally {
+      if(kind==='video'&&frames.length&&!video.error) {
+        const sample=frames.find(frame=>frame.metric!==undefined)??frames.find(frame=>frame.points)??frames[0];
+        video.currentTime=sample.time;
+      }
       input.width=input.height=scene.width=scene.height=zoom.width=zoom.height=1;
       finish();
       replay();
