@@ -1766,3 +1766,26 @@ soloWorkout=setupWorkout({
   onChange:()=>{if(soloWorkout?.active)video.pause();updateTargetControls();team?.sync();},
 });
 setupBodyMeasurements();
+
+const workspaceTools=$('workspaceTools');
+const workspaceLinks=document.querySelectorAll('.workspace-nav a, .mobile-dock a, .tools-menu a');
+function markWorkspaceLink() {
+  const active=location.hash||'#home';
+  for(const link of workspaceLinks) {
+    if(link.hash===active)link.setAttribute('aria-current','location');
+    else link.removeAttribute('aria-current');
+  }
+}
+markWorkspaceLink();
+window.addEventListener('hashchange',markWorkspaceLink);
+workspaceTools.addEventListener('click',event=>{
+  if(event.target.closest('a'))workspaceTools.open=false;
+});
+document.addEventListener('click',event=>{
+  if(workspaceTools.open&&!workspaceTools.contains(event.target))workspaceTools.open=false;
+});
+workspaceTools.addEventListener('keydown',event=>{
+  if(event.key!=='Escape')return;
+  workspaceTools.open=false;
+  workspaceTools.querySelector('summary').focus();
+});

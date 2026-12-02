@@ -4,6 +4,7 @@ import {render3d,skeleton} from './pose.js';
 import {changedScene,sceneSample} from './scene.js';
 import {photoWorkoutReview,readWorkoutFrame,scanWorkoutVideo,WORKOUT_VIDEO_SECONDS,workoutCueMoments,workoutFrameAt,workoutVideoStart} from './workout-media.js';
 import {BODY_MEASUREMENTS_KEY,bodyMeasurementReview,measuredEntry,relativeFatMass} from './body-measurements.js';
+import {setupWorkoutPractice} from './workout-practice.js';
 
 const $=id=>document.getElementById(id);
 function show(id,message) {
@@ -25,8 +26,11 @@ export function setupWorkout({blocked,onChange}) {
   const start=$('startWorkout'),stop=$('stopWorkout'),analyze=$('analyzeWorkoutMedia');
   const fromPlayhead=$('workoutFromPlayhead');
   const screen=$('workoutScreen'),rotation=$('workoutRotation'),modelCanvas=$('workoutModel');
+  const tilt=$('workoutTilt'),timeline=$('workoutTimeline'),rate=$('workoutRate'),firstPose=$('workoutStartPose');
+  const setPracticeFocus=setupWorkoutPractice();
   let job=null,stream=null,coach=null,pendingSpeech=false;
   let kind=null,mediaUrl=null,ready=false,frames=[],preview=null,cameraLost=false;
+  let firstPoseTime=null;
   const historyKey='football-ai-pro-workout-history-v1';
   let history=[];
   try {
@@ -73,9 +77,12 @@ export function setupWorkout({blocked,onChange}) {
     }
   }
   function updateModel() {
-    render3d(modelCanvas,preview,Number(rotation.value),{workout:true});
-    rotation.disabled=!preview?.world;
-    for(const button of $('workoutViews').querySelectorAll('button'))button.disabled=rotation.disabled;
+    render3d(modelCanvas,preview,Number(rotation.value),{workout:true,tilt:Number(tilt.value)});
+    rotation.disabled=tilt.disabled=!preview?.world;
+    for(const button of $('workoutViews').querySelectorAll('button')) {
+      button.disabled=rotation.disabled;
+      button.setAttribute('aria-pressed',String(button.dataset.view===rotation.value));
+    }
     show('workoutDepthStatus',preview?.world?'Estimated depth from the selected frame.':preview?.points?
       'This model returned 2D landmarks. Use the overlay to review them.':'A pose appears here after analysis.');
   }
@@ -88,6 +95,7 @@ export function setupWorkout({blocked,onChange}) {
     if(preview!==sample){preview=sample;updateModel();}
   }
   rotation.oninput=updateModel;
+  tilt.oninput=updateModel;
   for(const button of $('workoutViews').querySelectorAll('button'))button.onclick=()=>{
     rotation.value=button.dataset.view;
     updateModel();
@@ -113,6 +121,9 @@ export function setupWorkout({blocked,onChange}) {
 
   function clearResult() {
     frames=[];
+    firstPoseTime=null;
+    $('workoutPlayback').hidden=true;
+    setPracticeFocus();
     draw(null);
     $('workoutSummary').hidden=true;
     $('workoutMoments').hidden=true;
@@ -165,6 +176,7 @@ export function setupWorkout({blocked,onChange}) {
     clearMedia();clearResult();
     kind=type;
     fromPlayhead.checked=false;
+    rate.value='1';
     $('workoutStage').hidden=false;
     screen.hidden=false;
     photo.hidden=type!=='photo';
@@ -192,7 +204,11 @@ export function setupWorkout({blocked,onChange}) {
   };
   const replay=()=>{
     if(kind!=='video'||job||!frames.length)return;
-    const sample=workoutFrameAt(frames,video.currentTime);
+    const current=video.currentTime;
+    timeline.value=String(current);
+    show('workoutTimestamp',current<frames[0].time-.02||current>frames.at(-1).time+.17?
+      'Outside reviewed range':`${current.toFixed(2)} s`);
+    const sample=workoutFrameAt(frames,current);
     draw(sample);
     if(sample?.cue)show('workoutCue',sample.cue);
     else show('workoutCue',sample?.points?'':video.duration>frames.at(-1).time+.28?
@@ -202,6 +218,17 @@ export function setupWorkout({blocked,onChange}) {
   };
   video.addEventListener('timeupdate',replay);
   video.addEventListener('seeked',replay);
+  timeline.oninput=()=>{
+    video.pause();
+    video.currentTime=Number(timeline.value);
+    replay();
+  };
+  rate.onchange=()=>{video.playbackRate=Number(rate.value);};
+  firstPose.onclick=()=>{
+    if(firstPoseTime===null)return;
+    video.pause();
+    video.currentTime=firstPoseTime;
+  };
 
   function renderSummary(partial=false) {
     const summary=coach.summary();
@@ -229,6 +256,7 @@ export function setupWorkout({blocked,onChange}) {
       rows.append(item);
     }
     show('workoutNext','Try next. '+workoutSummaryGuide(coach.mode,summary));
+    if(summary.coverage>=60)setPracticeFocus(coach.mode,summary.notes[0]?.cue||workoutSummaryGuide(coach.mode,summary));
     const moments=kind==='video'?workoutCueMoments(frames):[];
     const reviewList=$('workoutMomentList');
     reviewList.replaceChildren();
@@ -376,6 +404,7 @@ export function setupWorkout({blocked,onChange}) {
             $('workoutFindings').append(finding);
           }
           show('workoutNext','Try next. '+(review?workoutPractice[mode.value]:exercises[mode.value].view));
+          if(review)setPracticeFocus(mode.value,review.cue||workoutPractice[mode.value]);
           show('workoutCue',review?'Use a video to review reps, pace, and consistency.':'');
           return;
         }
@@ -413,8 +442,15 @@ export function setupWorkout({blocked,onChange}) {
       show('workoutStatus',issue+(kind==='video'&&frames.length?' See the frames processed below.':''));
     } finally {
       if(kind==='video'&&frames.length&&!video.error) {
-        const sample=frames.find(frame=>frame.metric!==undefined)??frames.find(frame=>frame.points)??frames[0];
-        video.currentTime=sample.time;
+        const pose=frames.find(frame=>frame.metric!==undefined)??frames.find(frame=>frame.points);
+        firstPoseTime=pose?.time??null;
+        firstPose.disabled=firstPoseTime===null;
+        timeline.min=String(frames[0].time);
+        timeline.max=String(frames.at(-1).time);
+        timeline.disabled=frames.length<2;
+        rate.onchange();
+        $('workoutPlayback').hidden=false;
+        video.currentTime=firstPoseTime??frames[0].time;
       }
       input.width=input.height=scene.width=scene.height=zoom.width=zoom.height=1;
       finish();

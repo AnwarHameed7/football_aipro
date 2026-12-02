@@ -344,11 +344,17 @@ export function skeleton(ctx,rect,points) {
   }
   ctx.restore();
 }
-export function render3d(canvas,sample,angleDegrees,{workout=false}={}) {
+export function render3d(canvas,sample,angleDegrees,{workout=false,tilt=7}={}) {
   const ctx=canvas.getContext('2d'),w=canvas.width,h=canvas.height;
   if(!ctx)return;
   ctx.clearRect(0,0,w,h);
-  ctx.strokeStyle='#396158';ctx.lineWidth=1;
+  if(workout) {
+    ctx.fillStyle='#1d2142';ctx.beginPath();
+    ctx.ellipse(w/2,h*.84,w*.39,h*.10,0,0,2*Math.PI);ctx.fill();
+    ctx.fillStyle='#15182e';ctx.beginPath();
+    ctx.ellipse(w/2,h*.86,w*.24,h*.055,0,0,2*Math.PI);ctx.fill();
+  }
+  ctx.strokeStyle=workout?'#454773':'#396158';ctx.lineWidth=1;
   for(let i=-4;i<=4;i++) {ctx.beginPath();ctx.moveTo(w/2+i*28,h*.66);ctx.lineTo(w/2+i*66,h*.97);ctx.stroke();}
   for(let i=0;i<5;i++) {ctx.beginPath();ctx.moveTo(w*.11,h*(.66+i*.075));ctx.lineTo(w*.89,h*(.66+i*.075));ctx.stroke();}
   if(!sample?.world) {
@@ -356,11 +362,14 @@ export function render3d(canvas,sample,angleDegrees,{workout=false}={}) {
     ctx.fillText(sample?.points?'2D pose available':'No pose at this moment',w/2,h*.47);
     return;
   }
-  const rad=angleDegrees*Math.PI/180;
+  const rad=angleDegrees*Math.PI/180,elevation=tilt*Math.PI/180;
+  const sin=Math.sin(rad),cos=Math.cos(rad),rise=Math.sin(elevation),level=Math.cos(elevation);
   const projected=sample.world.map(p=>{
-    const x=p.x*Math.cos(rad)-p.z*Math.sin(rad),z=p.x*Math.sin(rad)+p.z*Math.cos(rad);
+    const x=p.x*cos-p.z*sin,depth=p.x*sin+p.z*cos;
+    const y=workout?p.y*level-depth*rise:p.y-depth*.12;
+    const z=workout?p.y*rise+depth*level:depth;
     const scale=(workout?222:169)/(1+Math.max(-.45,Math.min(.45,z))*.35);
-    return {x:w/2+x*scale,y:h*.51+(p.y-z*.12)*scale,z};
+    return {x:w/2+x*scale,y:h*.51+y*scale,z};
   });
   for(const [a,b] of [...BONES].sort(([a,b],[c,d])=>(projected[c].z+projected[d].z)-(projected[a].z+projected[b].z))) {
     if(!visible(sample.world[a])||!visible(sample.world[b])) continue;
@@ -369,13 +378,14 @@ export function render3d(canvas,sample,angleDegrees,{workout=false}={}) {
     ctx.shadowColor='#7dffb470';ctx.shadowBlur=12;
     if(workout) {
       const near=p.z+q.z<=.15;
-      const color=a%2===0&&b%2===0?'#83dcf3':'#b8f693';
-      ctx.shadowBlur=0;ctx.strokeStyle='#0b1311';ctx.lineWidth=near?10:8;
+      const color=a%2===0&&b%2===0?'#72e9ea':'#c6a9ff';
+      ctx.shadowBlur=0;ctx.strokeStyle='#0a0b20';ctx.lineWidth=near?10:8;
       ctx.beginPath();ctx.moveTo(p.x,p.y);ctx.lineTo(q.x,q.y);ctx.stroke();
       ctx.strokeStyle=color;ctx.lineWidth=near?6:4;
     }
     ctx.beginPath();ctx.moveTo(p.x,p.y);ctx.lineTo(q.x,q.y);ctx.stroke();
-    ctx.shadowBlur=0;ctx.fillStyle='#edffd7';ctx.beginPath();ctx.arc(p.x,p.y,4,0,Math.PI*2);ctx.fill();
+    ctx.shadowBlur=0;ctx.fillStyle=workout?'#f0ebff':'#edffd7';
+    ctx.beginPath();ctx.arc(p.x,p.y,4,0,Math.PI*2);ctx.fill();
   }
 }
 

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#10191a">
+<meta name="theme-color" content="#12132a">
 <meta name="description" content="Review football footage, compare technique, and share timestamped feedback.">
 <title>Football AI Pro · Video Review</title>
 <link rel="stylesheet" href="style.css">
@@ -11,13 +11,33 @@
 </head>
 <body>
 <a href="#footage" class="skip">Skip to footage</a>
-<header><div class="brand"><span class="mark" aria-hidden="true"></span>Football AI Pro</div><nav aria-label="Workspace sections"><a href="#footage">Footage</a><a href="#technique">Technique</a><a href="#coachPanel">My coaching</a><a href="#workoutPanel">Solo workout</a><a href="#clipsPanel">Clips</a><a href="#matchPanel">Match</a><a href="#squadPanel">Teams</a><a href="#libraryPanel">Library</a></nav></header>
+<header class="workspace-header">
+  <a class="brand" href="#home"><span class="mark" aria-hidden="true"></span>Football AI Pro</a>
+  <nav class="workspace-nav" aria-label="Workspace sections"><a href="#footage">Football</a><a href="#coachPanel">My coaching</a><a href="#workoutPanel">Solo workout</a><a href="#matchPanel">Match</a><a href="#libraryPanel">Library</a></nav>
+  <details class="tools-menu" id="workspaceTools">
+    <summary>Tools</summary>
+    <nav aria-label="Review tools"><a href="#technique">Technique</a><a href="#clipsPanel">Clip tags</a><a href="#matchPanel">Match review</a><a href="#squadPanel">Team shape</a><a href="#bodyPanel">Body measurements</a><a href="#libraryPanel">Review library</a></nav>
+  </details>
+</header>
+<nav class="mobile-dock" aria-label="Quick navigation"><a href="#home">Home</a><a href="#footage">Football</a><a href="#coachPanel">Coaching</a><a href="#workoutPanel">Workout</a></nav>
 <main>
-  <div class="heading"><h1>Review footage</h1><p>Compare technique, mark key moments, and share feedback.</p></div>
+  <section class="heading dashboard-hero" id="home" aria-labelledby="workspaceTitle">
+    <div class="hero-copy">
+      <h1 id="workspaceTitle">Your training<br>workspace</h1>
+      <div class="workspace-actions">
+        <a class="workspace-action" href="#footage"><strong>Review football</strong><span>Track yourself in a clip</span></a>
+        <a class="workspace-action" href="#workoutPanel"><strong>Review a workout</strong><span>Use a photo, video, or camera</span></a>
+      </div>
+    </div>
+    <div class="pitch-preview" aria-hidden="true"><div class="pitch-surface">
+      <i class="pitch-box pitch-box-top"></i><i class="pitch-box pitch-box-bottom"></i><i class="pitch-center"></i>
+      <i class="pitch-player pitch-player-primary"></i><i class="pitch-player pitch-player-secondary"></i><i class="pitch-player pitch-player-third"></i>
+    </div></div>
+  </section>
   <div class="workspace">
     <section id="footage" class="panel video-panel" aria-label="Video workspace">
       <div class="pane-header"><h2>Football footage</h2><label class="button primary">Open clip<input id="source" type="file" accept="video/*"></label></div>
-      <div class="row"><a href="#coachPanel">Football coaching feedback</a><a href="#workoutPanel">Workout photo or video</a></div>
+      <div class="review-links"><a href="#coachPanel">Coaching and drills</a><a href="#workoutPanel">Solo workout</a></div>
       <div class="player-controls" aria-label="Select and track yourself">
         <div class="row">
           <button id="choosePlayer" class="primary" type="button" disabled aria-pressed="false">Select me</button>
@@ -251,14 +271,29 @@
         <h4 id="workoutResultTitle">Workout review</h4>
         <p id="workoutReview"></p><ul id="workoutFindings"></ul>
         <p id="workoutNext"></p>
+        <div class="row workout-review-actions">
+          <button id="saveWorkoutFocus" type="button" hidden>Save practice focus</button>
+          <a href="#practiceFocusPanel" id="openWorkoutFocus" hidden>Practice list</a>
+        </div>
+        <p id="workoutFocusStatus" class="meta" role="status"></p>
         <div id="workoutMoments" hidden><h4>Watch key moments</h4><ul id="workoutMomentList"></ul></div>
       </div>
     </section>
     <div id="workoutStage" class="workout-stage" hidden>
-      <div class="screen workout-screen" id="workoutScreen" hidden>
-        <video id="workoutVideo" playsinline muted preload="metadata" aria-label="Workout camera or video"></video>
-        <img id="workoutPhoto" alt="Your workout photo" hidden>
-        <canvas id="workoutOutline" aria-label="Workout pose overlay"></canvas>
+      <div class="workout-media-column">
+        <div class="screen workout-screen" id="workoutScreen" hidden>
+          <video id="workoutVideo" playsinline muted preload="metadata" aria-label="Workout camera or video"></video>
+          <img id="workoutPhoto" alt="Your workout photo" hidden>
+          <canvas id="workoutOutline" aria-label="Workout pose overlay"></canvas>
+        </div>
+        <div class="workout-playback" id="workoutPlayback" hidden>
+          <label for="workoutTimeline">Reviewed range <output id="workoutTimestamp" for="workoutTimeline"></output></label>
+          <input id="workoutTimeline" type="range" min="0" max="0" step=".01">
+          <div class="row">
+            <button id="workoutStartPose" type="button">First clear pose</button>
+            <label>Playback <select id="workoutRate"><option value=".25">¼×</option><option value=".5">½×</option><option value="1" selected>1×</option></select></label>
+          </div>
+        </div>
       </div>
       <div class="workout-pose-card">
         <h3>3D pose</h3>
@@ -269,10 +304,17 @@
           <button type="button" data-view="180" disabled>Back</button>
         </div>
         <label class="workout-rotation">Rotate pose <input id="workoutRotation" type="range" min="-180" max="180" step="1" value="20" disabled></label>
+        <label class="workout-rotation">Tilt view <input id="workoutTilt" type="range" min="-35" max="35" step="1" value="7" disabled></label>
         <p class="meta" id="workoutDepthStatus"></p>
       </div>
     </div>
     <details id="workoutHistory" hidden><summary>Recent workouts on this device</summary><ul id="workoutHistoryList"></ul></details>
+  </section>
+  <section class="panel technique practice-focus" id="practiceFocusPanel" aria-labelledby="practiceFocusTitle">
+    <div class="pane-header"><h2 id="practiceFocusTitle">Workout practice list</h2><a href="#workoutPanel">Workout coach</a></div>
+    <p id="practiceFocusEmpty" class="meta">Save a practice focus from your workout feedback to see it here.</p>
+    <p id="practiceFocusStatus" class="meta" role="status"></p>
+    <ul id="practiceFocusList"></ul>
   </section>
   <section class="panel technique" id="bodyPanel" aria-labelledby="bodyTitle">
     <div class="pane-header"><h2 id="bodyTitle">Body measurements</h2></div>
