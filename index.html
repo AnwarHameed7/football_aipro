@@ -1,0 +1,401 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b1021">
+<meta name="robots" content="noindex,nofollow">
+<meta name="description" content="Review football footage, compare technique, and share timestamped feedback.">
+<!-- Pose and object models load from pinned CDN packages and run as WebAssembly in this page. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' https://unpkg.com https://cdn.jsdelivr.net 'wasm-unsafe-eval' 'unsafe-eval'; style-src 'self'; img-src 'self' blob: data:; media-src 'self' blob: data:; worker-src 'self' blob:; manifest-src 'self'; connect-src 'self' blob: data: https://unpkg.com https://cdn.jsdelivr.net https://storage.googleapis.com https://www.kaggle.com https://kaggle.com; form-action 'none'; base-uri 'none'">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>Football AI Pro</title>
+  <script type="module" crossorigin src="./assets/football-i31bzwxT.js"></script>
+  <link rel="modulepreload" crossorigin href="./assets/preload-helper-BGiGfa91.js">
+  <link rel="stylesheet" crossorigin href="./assets/preload-helper-eKEtjmEs.css">
+  <link rel="stylesheet" crossorigin href="./assets/football-BPKHeqy_.css">
+</head>
+<body>
+<a href="#footage" class="skip">Skip to footage</a>
+<header class="workspace-header">
+  <a class="brand" href="#home"><span class="mark" aria-hidden="true"></span>Football AI Pro</a>
+  <nav class="workspace-nav" aria-label="Workspace sections"><a href="#footage">Football</a><a href="#coachPanel">My coaching</a><a href="#workoutPanel">Solo workout</a><a href="#matchPanel">Match</a><a href="#libraryPanel">Library</a></nav>
+  <details class="tools-menu" id="workspaceTools">
+    <summary>Tools</summary>
+    <nav aria-label="Review tools"><a href="#technique">Technique</a><a href="#clipsPanel">Clip tags</a><a href="#techniquePanel">Technique report</a><a href="#matchPanel">Match review</a><a href="#squadPanel">Team shape</a><a href="#bodyPanel">Body measurements</a><a href="#libraryPanel">Review library</a></nav>
+  </details>
+</header>
+<p class="signin-banner" id="fueliqSignin" hidden>Preview: video analysis runs on this device and nothing is uploaded. The saved review library is part of the full FuelIQ app and is switched off here.</p>
+<nav class="mobile-dock" aria-label="Quick navigation"><a href="#home">Home</a><a href="#footage">Football</a><a href="#coachPanel">Coaching</a><a href="#workoutPanel">Workout</a></nav>
+<main>
+  <section class="heading dashboard-hero" id="home" aria-labelledby="workspaceTitle">
+    <div class="hero-copy">
+      <h1 id="workspaceTitle">Your training<br>workspace</h1>
+      <div class="workspace-actions">
+        <a class="workspace-action" href="#footage"><strong>Review football</strong><span>Track yourself in a clip</span></a>
+        <a class="workspace-action" href="#workoutPanel"><strong>Review a workout</strong><span>Use a photo, video, or camera</span></a>
+      </div>
+    </div>
+    <div class="pitch-preview" aria-hidden="true"><div class="pitch-surface">
+      <i class="pitch-box pitch-box-top"></i><i class="pitch-box pitch-box-bottom"></i><i class="pitch-center"></i>
+      <i class="pitch-player pitch-player-primary"></i><i class="pitch-player pitch-player-secondary"></i><i class="pitch-player pitch-player-third"></i>
+    </div></div>
+  </section>
+  <div class="workspace">
+    <section id="footage" class="panel video-panel" aria-label="Video workspace">
+      <div class="pane-header"><h2>Football footage</h2><label class="button primary">Open clip<input id="source" type="file" accept="video/*"></label></div>
+      <div class="review-links"><a href="#coachPanel">Coaching and drills</a><a href="#workoutPanel">Solo workout</a></div>
+      <div class="player-controls" aria-label="Select and track yourself">
+        <div class="row">
+          <button id="choosePlayer" class="primary" type="button" disabled aria-pressed="false">Select me</button>
+          <button id="trackMe" type="button" disabled>Track me</button>
+          <button id="reconnectMe" type="button" hidden>Reconnect me here</button>
+          <button id="stopTrackHere" type="button" hidden>Stop tracking</button>
+          <button id="markMoment" type="button" hidden disabled>Mark contact</button>
+          <button id="markEventTime" type="button" hidden>Use current time</button>
+          <button id="jumpReturn" type="button" hidden>Next re-entry</button>
+        </div>
+        <details id="playerReferencePanel">
+          <summary>My player reference</summary>
+          <p class="meta" id="playerReferenceStatus" role="status"></p>
+          <div class="row">
+            <button id="savePlayerReference" type="button" disabled>Remember my player</button>
+            <button id="findPlayerReference" type="button" disabled>Find me in this clip</button>
+            <button id="acceptPlayerReference" type="button" hidden>Use suggested player</button>
+            <button id="discardPlayerReference" type="button" hidden>Dismiss suggestion</button>
+            <button id="forgetPlayerReference" type="button" hidden>Forget player reference</button>
+          </div>
+        </details>
+        <div id="longReview" hidden>
+          <p id="longProgress" class="meta" role="status"></p>
+          <div class="row">
+            <button id="scanMatch" type="button" disabled>Review full match</button>
+            <button id="scanMatchBall" type="button" disabled>Scan ball in reviewed sections</button>
+            <button id="retryMatchBall" type="button" hidden>Retry missed ball sections</button>
+            <label>Reviewed section <select id="reviewMatchSection" disabled></select></label>
+          </div>
+          <p id="longBallProgress" class="meta" role="status"></p>
+        </div>
+        <p id="selectionHelp" class="meta">Open a clip and pause where your torso is visible.</p>
+      </div>
+      <div class="videos" id="videos">
+        <div>
+          <div class="screen" id="screen"><div class="empty" id="empty">Choose a match or training clip</div><video id="video" controls playsinline preload="metadata" hidden></video><canvas id="drawing" hidden></canvas><span id="trackBadge" role="status" class="track-badge" hidden></span></div>
+          <p id="clock" class="meta">0:00.000</p>
+        </div>
+        <div id="comparison" hidden><video id="reference" controls playsinline muted></video><p class="meta" id="referenceName">Reference clip</p></div>
+      </div>
+      <section id="liveCoach" class="live-coach" aria-labelledby="liveCoachTitle">
+        <div class="pane-header"><h2 id="liveCoachTitle">AI Coach</h2><span id="coachPlaybackLabel" class="meta">Playback feedback</span></div>
+        <p id="liveObservation" role="status">Select yourself and tap Track me. Feedback appears here as you play the analyzed clip.</p>
+        <p id="liveCue" class="meta" hidden></p><p id="techLive" class="tech-live" role="status" hidden></p><progress id="liveProgress" max="1" hidden aria-label="Personal tracking progress"></progress>
+        <div class="row"><button id="nextCoachCue" type="button" hidden>Watch next cue</button><a href="#coachPanel">Full coaching and drills</a></div>
+      </section>
+      <fieldset id="controls" disabled>
+        <div class="row">
+          <button id="back" type="button">− frame</button><button id="next" type="button">+ frame</button>
+          <label>Speed <select id="speed"><option value=".25">¼×</option><option value=".5">½×</option><option value="1" selected>1×</option><option value="1.5">1.5×</option></select></label>
+          <label>FPS <input id="fps" type="number" min="1" max="240" value="30" step=".01" aria-label="Source frames per second"></label>
+        </div>
+        <div class="row">
+          <label>Drawing <select id="tool"><option value="Pointer">Pointer</option><option>Line</option><option>Arrow</option><option>Angle</option></select></label>
+          <button id="undo" type="button">Undo drawing</button>
+          <button id="image" type="button">Save frame</button>
+        </div>
+        <div class="row">
+          <label class="button">Open reference<input id="referenceFile" type="file" accept="video/*"></label>
+          <label><input id="sync" type="checkbox" checked>Sync</label>
+          <button id="align" type="button" disabled>Align current frames</button>
+        </div>
+        <p class="meta">Set the source FPS for frame stepping and desktop review files. Angles are measured in the image plane.</p>
+      </fieldset>
+      <div class="row"><button id="exportClip" type="button" disabled>Export annotated clip</button><label><input id="exportAudio" type="checkbox" checked>Include original audio</label><label><input id="exportVoice" type="checkbox">Mix coach voice notes</label><button id="cancelExport" type="button" hidden>Cancel export</button></div>
+      <progress id="exportProgress" hidden aria-label="Export progress"></progress>
+      <details id="exportPreview" hidden><summary>Preview exported clip</summary>
+        <video id="exportedVideo" controls playsinline preload="metadata" aria-label="Exported clip preview"></video>
+        <p id="exportCheck" class="meta" role="status"></p>
+        <button id="shareExport" type="button" hidden>Save to Photos or share</button>
+      </details>
+      <p class="meta" id="videoStatus" role="status" aria-live="polite">Clips are opened locally in this browser.</p>
+    </section>
+    <section id="clipsPanel" class="panel notes" aria-label="Clip tags and feedback">
+      <div class="pane-header"><h2>Clip tags</h2><label class="button">Import review<input id="import" type="file" accept=".json,application/json"></label></div>
+      <fieldset id="tags" disabled>
+        <div class="row segment"><button id="in" type="button">Set in</button><button id="out" type="button">Set out</button><span id="range" class="meta">0.000–0.000 s</span><label><input id="loop" type="checkbox">Loop</label></div>
+        <form id="form">
+          <label>Title<input id="title" placeholder="e.g. First step into the press" maxlength="120"></label>
+          <div class="form-row"><label>Category<select id="category"></select></label><label>Player or team<input id="player" maxlength="100"></label></div>
+          <label>Feedback<textarea id="feedback" rows="3" maxlength="3000" placeholder="Observation or next action"></textarea></label>
+          <div class="row"><button class="primary" id="saveTag" type="submit">Add tag</button><button id="clearTag" type="button" hidden>Cancel edit</button></div>
+        </form>
+        <div class="voice row"><button id="voiceStart" type="button">Record voice note</button><button id="voiceStop" type="button" hidden>Stop recording</button><span id="voiceStatus" class="meta" role="status"></span></div>
+        <label class="filter">Filter tags<input id="filter" type="search" placeholder="Search clips and feedback"></label>
+        <ul id="clips"></ul>
+        <div class="row export"><button id="json" type="button">Download review</button><button id="csv" type="button">Export CSV</button></div>
+      </fieldset>
+      <p class="meta" id="reviewStatus" role="status" aria-live="polite">Download the review to keep your tags and drawings.</p>
+      <details id="analysis" hidden><summary>Imported movement analysis</summary><div id="spans"></div></details>
+    </section>
+  </div>
+  <section class="panel technique" id="technique">
+    <div class="pane-header"><h2>Technique analysis</h2></div>
+    <div class="row">
+      <button id="scanPose" class="primary" type="button" disabled>Run tracking</button>
+      <button id="stopPose" type="button" hidden>Stop analysis</button>
+      <label><input id="showOutline" type="checkbox" checked>Body outline</label>
+      <label><input id="showPose" type="checkbox">Skeleton</label>
+      <label><input id="showAngles" type="checkbox" checked>Body angles</label>
+      <label><input id="ballCues" type="checkbox" checked>Look for ball proximity</label>
+    </div>
+    <progress id="poseProgress" hidden aria-label="Pose analysis progress"></progress>
+    <p id="poseStatus" class="meta" role="status">Tracking runs on this device. Use Select me above the video to start.</p>
+    <div class="tech-grid">
+      <div class="model"><canvas id="model3d" width="480" height="360" aria-label="Rotatable estimated three-dimensional pose"></canvas>
+        <label>Rotate <input type="range" id="rotation" min="-180" max="180" value="15"></label></div>
+      <div><h3>Pose and movement cues</h3><p class="meta" id="measurements">Measurements appear after analysis.</p><ul id="candidates"></ul></div>
+    </div>
+  </section>
+  <section class="panel technique" id="coachPanel">
+    <div class="pane-header"><h2>My coaching</h2><button id="shareCoaching" type="button" disabled>Share review</button></div>
+    <div class="row">
+      <label>Review type <select id="coachMode"></select></label>
+      <label id="kickSideLabel" hidden>Kicking foot <select id="kickSide"><option value="right">Right</option><option value="left">Left</option></select></label>
+    </div>
+    <p class="meta" id="attemptHelp" hidden></p>
+    <ul id="skillMoments" aria-label="Suggested skill moments"></ul>
+    <p class="meta" id="coachSummary" role="status">Select yourself and tap Track me to get feedback on your movement.</p>
+    <div id="manualReview" hidden>
+      <label>What did you see? <select id="decisionResult"><option value="late">My scan or movement was late</option><option value="closed">My movement didn’t open a passing lane</option><option value="early">I scanned and moved into space in time</option></select></label>
+    </div>
+    <ul id="coachFindings"></ul>
+    <details id="clipCoaching" open hidden>
+      <summary>Overall clip review and drills</summary>
+      <p id="clipCoachingStatus" class="meta"></p>
+      <p id="clipCoachingLimits" class="meta"></p>
+      <div class="row" id="clipCoachingGaps"></div>
+      <ul id="clipCoachingList"></ul>
+    </details>
+    <section id="trainingPanel" class="training-panel" aria-labelledby="trainingTitle">
+      <h3 id="trainingTitle">My training plan</h3>
+      <p class="meta" id="trainingSummary">Your plan appears after a usable coaching observation.</p>
+      <ul id="trainingList"></ul>
+      <div class="row"><button id="saveFocus" disabled type="button">Add to weekly plan</button><button id="sharePlan" disabled type="button">Share plan</button></div>
+      <ul id="weeklyPlan"></ul>
+    </section>
+    <details id="outcomePanel">
+      <summary>Log practice results</summary>
+      <p class="meta">Enter results you counted in the video or on the pitch.</p>
+      <form id="outcomeForm">
+        <div class="form-row"><label>Attempts<input id="attemptCount" type="number" min="1" max="500" required></label>
+        <label><span id="successLabel">Successful attempts</span><input id="successCount" type="number" min="0" max="500" required></label></div>
+        <button id="saveOutcome" type="submit" disabled>Log result</button>
+      </form>
+      <p class="meta" id="outcomeStatus" role="status"></p><ul id="outcomes"></ul>
+    </details>
+    <details><summary>My movement map</summary><canvas id="movementMap" width="640" height="360" aria-label="Tracked locations in the video frame"></canvas><p class="meta">Shows where you appeared in the video frame. Camera movement affects this map.</p></details>
+  </section>
+  <section class="panel technique" id="techniquePanel" aria-labelledby="techTitle">
+    <div class="pane-header"><h2 id="techTitle">Technique report</h2><button id="shareTechnique" type="button" disabled>Save as image</button></div>
+    <p class="meta">Checks every sprint, cut, kick and jump in your clip against stated ranges, scores each one and tells you what to work on next. It measures your body, not the screen, so a handheld camera does not distort it. Track yourself first; use In and Out to pick the part to analyse (up to 20 seconds).</p>
+    <fieldset class="chips" aria-label="Movements to check">
+      <label><input type="checkbox" id="techRun" checked>Sprint and running</label>
+      <label><input type="checkbox" id="techCut" checked>Cuts</label>
+      <label><input type="checkbox" id="techKick" checked>Kick, pass, shot</label>
+      <label><input type="checkbox" id="techJump" checked>Jump and landing</label>
+    </fieldset>
+    <div class="row"><button id="runTechnique" class="primary" type="button" disabled>Analyse movement</button><button id="cancelTechnique" type="button" hidden>Cancel</button></div>
+    <progress id="techProgress" hidden aria-label="Technique analysis progress"></progress>
+    <p class="meta" id="techStatus" role="status" aria-live="polite">Track yourself in a clip to unlock this.</p>
+    <div id="techReport" class="tech-report" hidden></div>
+  </section>
+  <section class="panel technique" id="matchPanel">
+    <div class="pane-header"><h2>My match review</h2><button id="startPitch" type="button" disabled>Mark pitch corners</button></div>
+    <p id="pitchHelp" class="meta" role="status">For a fixed wide-angle clip, mark four visible pitch corners to map your positions onto the field.</p>
+    <canvas id="pitchMap" width="640" height="390" aria-label="Map of tracked positions on the calibrated pitch"></canvas>
+    <div class="row"><label>Attack direction <select id="attackDirection"><option value="right">Left to right</option><option value="left">Right to left</option></select></label><button id="markGoal" type="button" disabled>Mark goal area</button></div>
+    <p class="meta" id="goalStatus">For shot candidates, mark opposite corners of the visible goal mouth in a fixed-camera clip.</p>
+    <h3>Positioning</h3><ul id="tacticalZones"></ul>
+    <h3>Tactical coaching</h3><ul id="tacticalCues"></ul>
+    <h3>Automatic match estimates</h3>
+    <p class="meta">Stronger tracks appear here automatically. Review or dismiss any estimate. Verified outcomes have separate totals.</p>
+    <p id="autoSummary" class="meta" role="status"></p><ul id="autoMatches"></ul>
+    <h3>Suggested events</h3><p id="suggestedHelp" class="meta">Enable ball proximity before you run tracking to find pass and shot candidates.</p><ul id="suggestedEvents"></ul>
+    <h3>Confirmed events</h3>
+    <p class="meta">Log what you can confirm on replay. Unclear events are excluded from success rates.</p>
+    <form id="eventForm">
+      <div class="form-row"><label>Action<select id="eventKind"></select></label><label>Outcome<select id="eventOutcome"></select></label></div>
+      <div class="form-row"><label>Time (seconds)<input id="eventTime" type="number" min="0" step=".001" required></label><label>What happened?<input id="eventNote" maxlength="250"></label></div>
+      <div class="row"><button id="captureEvent" type="button" disabled>Pick time from video</button><button class="primary" id="saveEvent" type="submit" disabled>Add event</button><button id="exportEvents" type="button" disabled>Export events CSV</button></div>
+    </form>
+    <p id="matchStatus" class="meta" role="status"></p><ul id="matchTotals"></ul><ul id="matchEvents"></ul>
+  </section>
+  <section class="panel technique" id="squadPanel">
+    <div class="pane-header"><h2>Team shape</h2><button id="squadPitch" type="button">Mark pitch corners</button></div>
+    <p id="squadHelp" class="meta" role="status">Open a fixed wide-angle video. Mark the four pitch corners and sample one shirt from each team.</p>
+    <div class="row">
+      <button id="squadA" type="button" disabled aria-pressed="false">Sample Team A shirt</button>
+      <button id="squadB" type="button" disabled aria-pressed="false">Sample Team B shirt</button>
+      <button id="squadRun" class="primary" type="button" disabled>Analyze both teams</button>
+      <button id="squadStop" type="button" hidden>Stop scan</button>
+    </div>
+    <div class="row">
+      <label><input id="squadWide" type="checkbox" checked>Look for distant players</label>
+      <label><input id="squadOverlay" type="checkbox" checked>Show teams over video</label>
+      <button id="squadCorrect" type="button" disabled aria-pressed="false">Correct player team</button>
+      <button id="squadResetKits" type="button" disabled>Reset shirt samples</button>
+      <button id="squadCsv" type="button" disabled>Export team shape CSV</button>
+    </div>
+    <div id="squadCorrection" class="row" hidden>
+      <span id="squadSelected" class="meta"></span><button id="assignA" type="button">Assign Team A</button>
+      <button id="assignB" type="button">Assign Team B</button><button id="assignUnknown" type="button">Mark unknown</button>
+    </div>
+    <p class="meta">Add up to three shirt samples per team, including a goalkeeper or alternate kit. Dashed marks are brief estimates behind obstructions.</p>
+    <p class="meta">Scans up to 90 seconds from the playhead or your in/out selection. The distant-player option takes longer.</p>
+    <progress id="squadProgress" max="1" aria-label="Team scan progress" hidden></progress>
+    <div class="tech-grid">
+      <div>
+        <canvas id="squadMap" width="640" height="390" aria-label="Position of detected players for both teams on the pitch"></canvas>
+        <label class="squad-timeline">Team timeline<input id="squadTime" type="range" min="0" max="1" step=".333333" disabled></label>
+        <p class="meta" id="squadTimestamp"></p>
+      </div>
+      <div><ul id="squadMetrics"></ul><h3>Moments to review</h3><ul id="squadMoments"></ul></div>
+    </div>
+    <details>
+      <summary>Formation, possession and passing links</summary>
+      <p class="meta">Estimates from visible detections. Pass and turnover candidates need replay confirmation. Unclear ball time is shown separately.</p>
+      <div class="row"><label><input id="teamShowLinks" type="checkbox">Draw passing links on pitch</label><button id="teamEventCsv" disabled type="button">Export suggested events CSV</button></div>
+      <ul id="teamFormation"></ul><ul id="teamPossession"></ul><ul id="teamTransfers"></ul>
+    </details>
+  </section>
+  <section class="panel technique workout-panel" id="workoutPanel" aria-labelledby="workoutTitle">
+    <div class="pane-header workout-header">
+      <div><h2 id="workoutTitle">Solo workout coach</h2><p class="meta">Review one athlete at a time. Photos and videos are processed on this device.</p></div>
+      <span id="workoutSource" class="workout-source"></span>
+    </div>
+    <div class="workout-inputs">
+      <button id="startWorkout" class="primary" type="button">Start camera</button>
+      <label class="button">Open video<input id="openWorkoutVideo" type="file" accept="video/*"></label>
+      <label class="button">Open photo<input id="openWorkoutPhoto" type="file" accept="image/*"></label>
+    </div>
+    <div class="row workout-settings">
+      <label>Exercise <select id="workoutExercise"></select></label>
+      <label><input id="workoutVoice" type="checkbox">Speak live cues</label>
+      <label id="workoutFromPlayheadOption" hidden><input id="workoutFromPlayhead" type="checkbox">Start at the video playhead</label>
+      <button id="analyzeWorkoutMedia" class="primary" type="button" hidden>Analyze</button>
+      <button id="stopWorkout" type="button" hidden disabled>End workout</button>
+    </div>
+    <p class="meta" id="workoutSetup"></p>
+    <section class="live-coach workout-feedback" id="workoutFeedback" aria-labelledby="workoutFeedbackTitle">
+      <h3 id="workoutFeedbackTitle">AI Coach feedback</h3>
+      <p id="workoutStatus" role="status">Choose a camera, video, or photo to begin.</p>
+      <p id="workoutCue"></p><p id="workoutMetric"></p>
+      <progress id="workoutProgress" max="1" aria-label="Workout analysis progress" hidden></progress>
+      <div id="workoutSummary" hidden>
+        <h4 id="workoutResultTitle">Workout review</h4>
+        <p id="workoutReview"></p><ul id="workoutFindings"></ul>
+        <p id="workoutNext"></p>
+        <div class="row workout-review-actions">
+          <button id="saveWorkoutFocus" type="button" hidden>Save practice focus</button>
+          <a href="#practiceFocusPanel" id="openWorkoutFocus" hidden>Practice list</a>
+        </div>
+        <p id="workoutFocusStatus" class="meta" role="status"></p>
+        <div id="workoutMoments" hidden><h4>Watch key moments</h4><ul id="workoutMomentList"></ul></div>
+      </div>
+    </section>
+    <div id="workoutStage" class="workout-stage" hidden>
+      <div class="workout-media-column">
+        <div class="screen workout-screen" id="workoutScreen" hidden>
+          <video id="workoutVideo" playsinline muted preload="metadata" aria-label="Workout camera or video"></video>
+          <img id="workoutPhoto" alt="Your workout photo" hidden>
+          <canvas id="workoutOutline" aria-label="Workout pose overlay"></canvas>
+        </div>
+        <div class="workout-playback" id="workoutPlayback" hidden>
+          <label for="workoutTimeline">Reviewed range <output id="workoutTimestamp" for="workoutTimeline"></output></label>
+          <input id="workoutTimeline" type="range" min="0" max="0" step=".01">
+          <div class="row">
+            <button id="workoutStartPose" type="button">First clear pose</button>
+            <label>Playback <select id="workoutRate"><option value=".25">¼×</option><option value=".5">½×</option><option value="1" selected>1×</option></select></label>
+          </div>
+        </div>
+      </div>
+      <div class="workout-pose-card">
+        <h3>3D pose</h3>
+        <canvas id="workoutModel" width="480" height="360" aria-label="Rotatable estimated three-dimensional pose"></canvas>
+        <div class="row workout-views" id="workoutViews">
+          <button type="button" data-view="0" disabled>Front</button>
+          <button type="button" data-view="90" disabled>Side</button>
+          <button type="button" data-view="180" disabled>Back</button>
+        </div>
+        <label class="workout-rotation">Rotate pose <input id="workoutRotation" type="range" min="-180" max="180" step="1" value="20" disabled></label>
+        <label class="workout-rotation">Tilt view <input id="workoutTilt" type="range" min="-35" max="35" step="1" value="7" disabled></label>
+        <p class="meta" id="workoutDepthStatus"></p>
+      </div>
+    </div>
+    <details id="workoutHistory" hidden><summary>Recent workouts on this device</summary><ul id="workoutHistoryList"></ul></details>
+  </section>
+  <section class="panel technique practice-focus" id="practiceFocusPanel" aria-labelledby="practiceFocusTitle">
+    <div class="pane-header"><h2 id="practiceFocusTitle">Workout practice list</h2><a href="#workoutPanel">Workout coach</a></div>
+    <p id="practiceFocusEmpty" class="meta">Save a practice focus from your workout feedback to see it here.</p>
+    <p id="practiceFocusStatus" class="meta" role="status"></p>
+    <ul id="practiceFocusList"></ul>
+  </section>
+  <section class="panel technique" id="bodyPanel" aria-labelledby="bodyTitle">
+    <div class="pane-header"><h2 id="bodyTitle">Body measurements</h2></div>
+    <p class="meta">Enter readings from a scale, tape or body-composition assessment. Trends use readings entered from the same method. Entries stay in this browser.</p>
+    <form id="bodyForm">
+      <div class="form-row">
+        <label>Date <input name="date" type="date" required></label>
+        <label>Measurement method <input name="method" maxlength="80" placeholder="e.g. Home scale and tape" required></label>
+        <label>Weight (kg) <input name="weight" type="number" min="10" max="500" step=".1"></label>
+        <label>Body fat (%) <input name="fat" type="number" min="1" max="80" step=".1"></label>
+        <label>Muscle mass (kg) <input name="muscle" type="number" min="1" max="250" step=".1"></label>
+        <label>Waist (cm) <input name="waist" type="number" min="20" max="300" step=".1"></label>
+      </div>
+      <button type="submit">Save measurement</button>
+    </form>
+    <p id="bodyStatus" class="meta" role="status"></p><p id="bodyTrend"></p><ul id="bodyEntries"></ul>
+    <details class="training-panel" id="bodyEstimatePanel">
+      <summary>Estimate body fat from waist and height</summary>
+      <p class="meta">Use measured height and a tape around your waist at the top of your hip bones, after a normal breath out. This formula gives a rough estimate for adults and does not measure muscle mass. <a href="https://doi.org/10.1038/s41598-018-29362-1" target="_blank" rel="noopener">Relative Fat Mass study</a></p>
+      <form id="bodyEstimateForm">
+        <div class="form-row">
+          <label>Height (cm) <input name="height" type="number" min="100" max="250" step=".1" required></label>
+          <label>Waist (cm) <input name="waist" type="number" min="40" max="200" step=".1" required></label>
+          <label>Formula reference <select name="reference" required>
+            <option value="">Choose reference</option><option value="male">Male</option><option value="female">Female</option>
+          </select></label>
+        </div>
+        <div class="row"><label><input type="checkbox" name="adult" required> I’m 20 or older</label>
+          <button type="submit">Estimate body fat</button></div>
+      </form>
+      <p id="bodyEstimateResult" role="status"></p>
+    </details>
+  </section>
+  <section class="panel library" id="libraryPanel">
+    <div class="pane-header"><h2>Private review library</h2><button id="refreshLibrary" type="button">Refresh</button></div>
+    <p class="meta">Save a named review for another device. Include footage to reopen it directly, or keep the video on your device.</p>
+    <div class="row"><label>Review name <input id="libraryName" maxlength="100" placeholder="Training session"></label>
+    <label><input id="cloudVideo" type="checkbox">Include clip (up to 20 MB)</label>
+    <button id="saveLibrary" class="primary" type="button" disabled>Save to library</button></div>
+    <p class="meta" id="libraryStatus" role="status"></p><ul id="libraryItems"></ul>
+    <section id="teamReview" class="training-panel" hidden aria-labelledby="teamTitle">
+      <div class="pane-header"><h3 id="teamTitle">Team review</h3><button id="closeTeam" type="button">Close</button></div>
+      <form id="teamAccess" hidden>
+        <label>Collaborator’s ChatGPT email<input id="teamEmail" type="email" required maxlength="254"></label>
+        <label>Review role<select id="teamRole"><option value="coach">Coach · view and leave feedback</option><option value="viewer">Viewer · view only</option><option value="revoke">Remove review access</option></select></label>
+        <button type="submit">Save role</button>
+        <p class="meta">The collaborator also needs access to this private Site. Saving a review role does not send an invitation.</p>
+      </form>
+      <form id="teamFeedback" hidden>
+        <label>Video time (seconds)<input id="teamTime" type="number" min="0" max="86400" step=".001" value="0" required></label>
+        <label>Coaching feedback<textarea id="teamNote" required maxlength="850" rows="3"></textarea></label>
+        <button type="submit">Post feedback</button>
+      </form>
+      <p id="teamStatus" class="meta" role="status"></p><ul id="teamNotes"></ul>
+    </section>
+  </section>
+</main>
+</body></html>
