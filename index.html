@@ -13,10 +13,8 @@
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
 <title>Football AI Pro</title>
-  <script type="module" crossorigin src="./assets/football-i31bzwxT.js"></script>
-  <link rel="modulepreload" crossorigin href="./assets/preload-helper-BGiGfa91.js">
-  <link rel="stylesheet" crossorigin href="./assets/preload-helper-eKEtjmEs.css">
-  <link rel="stylesheet" crossorigin href="./assets/football-BPKHeqy_.css">
+  <script type="module" crossorigin src="./assets/football-B2kTIGkF.js"></script>
+  <link rel="stylesheet" crossorigin href="./assets/football-BbgB7Gim.css">
 </head>
 <body>
 <a href="#footage" class="skip">Skip to footage</a>
@@ -25,7 +23,7 @@
   <nav class="workspace-nav" aria-label="Workspace sections"><a href="#footage">Football</a><a href="#coachPanel">My coaching</a><a href="#workoutPanel">Solo workout</a><a href="#matchPanel">Match</a><a href="#libraryPanel">Library</a></nav>
   <details class="tools-menu" id="workspaceTools">
     <summary>Tools</summary>
-    <nav aria-label="Review tools"><a href="#technique">Technique</a><a href="#clipsPanel">Clip tags</a><a href="#techniquePanel">Technique report</a><a href="#matchPanel">Match review</a><a href="#squadPanel">Team shape</a><a href="#bodyPanel">Body measurements</a><a href="#libraryPanel">Review library</a></nav>
+    <nav aria-label="Review tools"><a href="#technique">Technique</a><a href="#clipsPanel">Clip tags</a><a href="#techniquePanel">Technique report</a><a href="#progressPanel">My progress</a><a href="#matchPanel">Match review</a><a href="#squadPanel">Team shape</a><a href="#bodyPanel">Body measurements</a><a href="#libraryPanel">Review library</a></nav>
   </details>
 </header>
 <p class="signin-banner" id="fueliqSignin" hidden>Preview: video analysis runs on this device and nothing is uploaded. The saved review library is part of the full FuelIQ app and is switched off here.</p>
@@ -37,6 +35,7 @@
       <div class="workspace-actions">
         <a class="workspace-action" href="#footage"><strong>Review football</strong><span>Track yourself in a clip</span></a>
         <a class="workspace-action" href="#workoutPanel"><strong>Review a workout</strong><span>Use a photo, video, or camera</span></a>
+        <a class="workspace-action" href="#progressPanel"><strong>My progress</strong><span id="homeProgress">Scores from clip to clip</span></a>
       </div>
     </div>
     <div class="pitch-preview" aria-hidden="true"><div class="pitch-surface">
@@ -210,6 +209,12 @@
     <progress id="techProgress" hidden aria-label="Technique analysis progress"></progress>
     <p class="meta" id="techStatus" role="status" aria-live="polite">Track yourself in a clip to unlock this.</p>
     <div id="techReport" class="tech-report" hidden></div>
+  </section>
+  <section class="panel technique" id="progressPanel" aria-labelledby="progressTitle">
+    <div class="pane-header"><h2 id="progressTitle">My progress</h2></div>
+    <div id="progressView"></div>
+    <div class="row"><button id="backupProgress" type="button">Save a backup</button><label class="button">Restore backup<input id="restoreProgress" type="file" accept=".json,application/json"></label></div>
+    <p class="meta" id="progressStatus" role="status">Scores stay on this device. Save a backup now and then, because iPhones can clear a website’s data when it isn’t used for a while.</p>
   </section>
   <section class="panel technique" id="matchPanel">
     <div class="pane-header"><h2>My match review</h2><button id="startPitch" type="button" disabled>Mark pitch corners</button></div>
