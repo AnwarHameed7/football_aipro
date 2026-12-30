@@ -13,8 +13,8 @@
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
 <title>Football AI Pro</title>
-  <script type="module" crossorigin src="./assets/football-B2kTIGkF.js"></script>
-  <link rel="stylesheet" crossorigin href="./assets/football-BbgB7Gim.css">
+  <script type="module" crossorigin src="./assets/football-DsSZTqda.js"></script>
+  <link rel="stylesheet" crossorigin href="./assets/football-CLL0Vl68.css">
 </head>
 <body>
 <a href="#footage" class="skip">Skip to footage</a>
@@ -147,6 +147,8 @@
       <label><input id="showOutline" type="checkbox" checked>Body outline</label>
       <label><input id="showPose" type="checkbox">Skeleton</label>
       <label><input id="showAngles" type="checkbox" checked>Body angles</label>
+      <label><input id="showAllJoints" type="checkbox">All joints</label>
+      <label><input id="showHipPath" type="checkbox">Hip path</label>
       <label><input id="ballCues" type="checkbox" checked>Look for ball proximity</label>
     </div>
     <progress id="poseProgress" hidden aria-label="Pose analysis progress"></progress>
@@ -277,7 +279,7 @@
   </section>
   <section class="panel technique workout-panel" id="workoutPanel" aria-labelledby="workoutTitle">
     <div class="pane-header workout-header">
-      <div><h2 id="workoutTitle">Solo workout coach</h2><p class="meta">Review one athlete at a time. Photos and videos are processed on this device.</p></div>
+      <div><h2 id="workoutTitle">Solo workout coach</h2><p class="meta">Counts and grades every rep, recognises the exercise, and keeps your set if you walk out of the picture. Everything is processed on this device.</p></div>
       <span id="workoutSource" class="workout-source"></span>
     </div>
     <div class="workout-inputs">
@@ -287,21 +289,35 @@
     </div>
     <div class="row workout-settings">
       <label>Exercise <select id="workoutExercise"></select></label>
-      <label><input id="workoutVoice" type="checkbox">Speak live cues</label>
+      <label>Camera <select id="workoutCamera"><option value="user">Front</option><option value="environment">Back</option></select></label>
+      <label><input id="workoutVoice" type="checkbox">Speak reps and cues</label>
       <label id="workoutFromPlayheadOption" hidden><input id="workoutFromPlayhead" type="checkbox">Start at the video playhead</label>
       <button id="analyzeWorkoutMedia" class="primary" type="button" hidden>Analyze</button>
       <button id="stopWorkout" type="button" hidden disabled>End workout</button>
     </div>
     <p class="meta" id="workoutSetup"></p>
+    <details class="training-panel" id="profileDetails"><summary>Your details (for cm, speed, jump power and body fat)</summary>
+      <form id="profileForm"><div class="form-row">
+        <label>Height (cm) <input name="height" type="number" min="120" max="230" step=".5" inputmode="decimal"></label>
+        <label>Weight (kg) <input name="weight" type="number" min="30" max="250" step=".1" inputmode="decimal"></label>
+        <label>Age <input name="age" type="number" min="13" max="100" step="1" inputmode="numeric"></label>
+        <label>Formula reference <select name="reference"><option value="">Not set</option><option value="male">Male</option><option value="female">Female</option></select></label>
+      </div></form><p class="meta">Saved only in this browser.</p></details>
     <section class="live-coach workout-feedback" id="workoutFeedback" aria-labelledby="workoutFeedbackTitle">
       <h3 id="workoutFeedbackTitle">AI Coach feedback</h3>
       <p id="workoutStatus" role="status">Choose a camera, video, or photo to begin.</p>
       <p id="workoutCue"></p><p id="workoutMetric"></p>
+      <div id="workoutLive" class="workout-live" hidden>
+        <div class="live-head"><strong id="workoutPhase"></strong><span id="workoutPresence" class="presence-tag"></span></div>
+        <svg viewBox="0 0 300 60" class="live-curve" aria-hidden="true" preserveAspectRatio="none"><polyline id="workoutCurve" fill="none" points=""/></svg>
+        <ol id="workoutReps" class="live-reps" aria-label="Finished reps"></ol>
+      </div>
       <progress id="workoutProgress" max="1" aria-label="Workout analysis progress" hidden></progress>
       <div id="workoutSummary" hidden>
         <h4 id="workoutResultTitle">Workout review</h4>
         <p id="workoutReview"></p><ul id="workoutFindings"></ul>
         <p id="workoutNext"></p>
+        <div id="workoutReport" class="tech-report" hidden></div>
         <div class="row workout-review-actions">
           <button id="saveWorkoutFocus" type="button" hidden>Save practice focus</button>
           <a href="#practiceFocusPanel" id="openWorkoutFocus" hidden>Practice list</a>
@@ -350,6 +366,22 @@
   <section class="panel technique" id="bodyPanel" aria-labelledby="bodyTitle">
     <div class="pane-header"><h2 id="bodyTitle">Body measurements</h2></div>
     <p class="meta">Enter readings from a scale, tape or body-composition assessment. Trends use readings entered from the same method. Entries stay in this browser.</p>
+    <details class="training-panel body-scan" id="scanPanel" open>
+      <summary>Body scan from two photos</summary>
+      <p class="meta">Estimates your body fat as a range and checks your standing posture. For adults 20 or older. The photos stay on this device and are not saved.</p>
+      <ul class="scan-tips"><li>Wear fitted sports clothes against a plain wall.</li><li>Rest the phone upright at hip height, about 3 m away, with your whole body in the picture.</li><li>Front: face the camera with your arms held away from your sides.</li><li>Side: turn side-on with your arms straight out in front.</li></ul>
+      <form id="scanForm" class="scan-shots">
+        <label class="button">Front photo<input id="scanFront" type="file" accept="image/*"></label>
+        <label class="button">Side photo<input id="scanSide" type="file" accept="image/*"></label>
+      </form>
+      <div class="scan-previews">
+        <figure hidden><img id="scanFrontImage" alt="Your front photo"><svg id="scanMarksFront" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"></svg><figcaption>Front</figcaption></figure>
+        <figure hidden><img id="scanSideImage" alt="Your side photo"><svg id="scanMarksSide" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"></svg><figcaption>Side</figcaption></figure>
+      </div>
+      <div class="row"><label><input id="scanAdult" type="checkbox"> I’m 20 or older</label><button id="runScan" class="primary" type="button" disabled>Scan my body</button></div>
+      <p id="scanStatus" role="status">Fill in Your details above, then add both photos.</p>
+      <div id="scanResult" class="tech-report scan-result"></div>
+    </details>
     <form id="bodyForm">
       <div class="form-row">
         <label>Date <input name="date" type="date" required></label>
