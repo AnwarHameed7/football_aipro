@@ -13,8 +13,8 @@
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
 <title>Football AI Pro</title>
-  <script type="module" crossorigin src="./assets/football-E4w9tGsV.js"></script>
-  <link rel="stylesheet" crossorigin href="./assets/football-DBdW5xUY.css">
+  <script type="module" crossorigin src="./assets/football-Cz7eBaZE.js"></script>
+  <link rel="stylesheet" crossorigin href="./assets/football-Bn_wvQFp.css">
 </head>
 <body>
 <a href="#footage" class="skip">Skip to footage</a>
@@ -33,6 +33,7 @@
     <div class="hero-copy">
       <h1 id="workspaceTitle">Your training<br>workspace</h1>
       <div class="workspace-actions">
+        <a class="workspace-action" href="#sessionPanel"><strong>Whole training video</strong><span>Finds and checks every drill</span></a>
         <a class="workspace-action" href="#footage"><strong>Review football</strong><span>Track yourself in a clip</span></a>
         <a class="workspace-action" href="#workoutPanel"><strong>Review a workout</strong><span>Use a photo, video, or camera</span></a>
         <a class="workspace-action" href="#progressPanel"><strong>My progress</strong><span id="homeProgress">Scores from clip to clip</span></a>
@@ -42,6 +43,15 @@
       <i class="pitch-box pitch-box-top"></i><i class="pitch-box pitch-box-bottom"></i><i class="pitch-center"></i>
       <i class="pitch-player pitch-player-primary"></i><i class="pitch-player pitch-player-secondary"></i><i class="pitch-player pitch-player-third"></i>
     </div></div>
+  </section>
+  <section id="sessionPanel" class="panel session-panel" aria-labelledby="sessionTitle">
+    <div class="pane-header"><h2 id="sessionTitle">Whole training video</h2></div>
+    <p>Stand the phone still, train on your own, then choose the video. It finds dribbling, passes, holds, side-to-side steps and running on the spot, and checks each one.</p>
+    <div class="row"><label class="button primary" id="sessionPick">Choose training video<input id="sessionFile" type="file" accept="video/*"></label><button id="stopSession" type="button" hidden>Stop</button></div>
+    <p class="meta" id="sessionStatus" role="status">Up to 10 minutes. The video stays on this device. Keep this page open while it reads.</p>
+    <progress id="sessionProgress" max="1" value="0" hidden aria-label="Reading the training video"></progress>
+    <video id="sessionVideo" class="session-video" controls playsinline muted preload="metadata" hidden></video>
+    <div id="sessionReport" class="tech-report" hidden></div>
   </section>
   <div class="workspace">
     <section id="footage" class="panel video-panel" aria-label="Video workspace">
